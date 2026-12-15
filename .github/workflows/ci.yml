@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run unit tests and vet
+        run: |
+          go test -count=1 ./...
+          go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+
+      - name: Build CLI (Linux + Windows)
+        run: |
+          go build -o dist/irestore-linux ./cmd/irestore
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o dist/irestore.exe ./cmd/irestore
+
+      - name: Build GUI frontend and Windows binary
+        run: |
+          cd gui/frontend
+          npm ci
+          npm run build
+          cd ..
+          GOOS=windows GOARCH=amd64 go vet ./...
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags desktop,production -ldflags "-H windowsgui -s -w" -o ../dist/irestore-gui.exe .

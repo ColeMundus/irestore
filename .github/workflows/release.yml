@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run tests
+        shell: bash
+        run: |
+          go test -count=1 ./...
+          go vet ./...
+
+      - name: Build Windows CLI and GUI
+        shell: bash
+        run: |
+          mkdir -p dist
+          VERSION="${GITHUB_REF_NAME#v}"
+          COMMIT="${GITHUB_SHA::7}"
+          DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          LDFLAGS="-s -w -X github.com/colemundus/irestore/internal/version.Version=$VERSION -X github.com/colemundus/irestore/internal/version.Commit=$COMMIT -X github.com/colemundus/irestore/internal/version.Date=$DATE"
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "$LDFLAGS" -o dist/irestore-windows-amd64.exe ./cmd/irestore
+          cd gui/frontend
+          npm ci
+          npm run build
+          cd ..
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags desktop,production -ldflags "-H windowsgui $LDFLAGS" -o ../dist/irestore-gui-windows-amd64.exe .
+          cd ../dist
+          sha256sum irestore-windows-amd64.exe irestore-gui-windows-amd64.exe > SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-github-release@v2
+        with:
+          files: |
+            dist/irestore-windows-amd64.exe
+            dist/irestore-gui-windows-amd64.exe
+            dist/SHA256SUMS.txt
