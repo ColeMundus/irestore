@@ -1,16 +1,16 @@
 # irestore
 
-Lightweight open-source CLI and desktop utility for recovering, updating, and wiping iOS devices on Windows without running `iTunes.exe`, with IPSW download/SHA-256 verification and minimal official prerequisite installation.
+CLI and desktop utility for recovering, updating, and wiping iOS devices on Windows.
 
-`irestore` drives Apple's `MobileDevice.dll` (`AMRestorableDevice*`) directly so technicians can inspect devices in Recovery/DFU/Normal mode, verify or fetch signed IPSWs, exit recovery mode, and run clean `Erase` or `Update` restores when the full iTunes desktop application fails to detect devices.
+`irestore` calls Apple's `MobileDevice.dll` (`AMRestorableDevice*`) directly. It lists devices in Recovery, DFU, or normal mode, fetches and SHA-256 verifies signed IPSWs, exits recovery mode, and runs Erase or Update restores.
 
-## Guarantees
+## Design
 
-- **MIT licensed** — readable Go + React/TypeScript source, zero obfuscation.
-- **Zero telemetry** — makes network calls only when you explicitly invoke `setup`, `ipsw`, `--ipsw latest`, or `Verify`.
-- **Zero bundled Apple binaries** — never redistributes Apple DLLs, MSIs, drivers, or firmware.
-- **Verified downloads** — official Apple installers and Windows drivers are Authenticode-checked before execution; IPSWs are SHA-256 verified against Apple/ipsw.me metadata.
-- **Small standalone CLI** — `irestore.exe` uses only the Go standard library (~3–4 MB, no WebView2 or Electron runtime required).
+- MIT licensed.
+- Makes network requests only on `setup`, `ipsw`, `--ipsw latest`, and `Verify`.
+- Bundles no Apple binaries, drivers, or firmware.
+- Checks Authenticode signatures on installers and drivers before running them, and checks SHA-256 on downloaded IPSWs.
+- The CLI (`irestore.exe`) uses only the Go standard library.
 
 ## Quick Start (Windows 10/11 x64)
 
@@ -20,16 +20,16 @@ Lightweight open-source CLI and desktop utility for recovering, updating, and wi
 irestore.exe doctor
 ```
 
-If `MobileDevice.dll` or the Apple USB driver is missing, run the built-in prerequisite installer (or preview first with `--dry-run`):
+If `MobileDevice.dll` or the Apple USB driver is missing, run the prerequisite installer (preview first with `--dry-run`):
 
 ```powershell
 irestore.exe setup --dry-run
 irestore.exe setup
 ```
 
-`setup` downloads Apple's official `iTunes64Setup.exe`, verifies Apple's Authenticode signature, extracts and installs **only** `AppleMobileDeviceSupport64.msi` (never `iTunes64.msi`), and installs the signed Apple USB driver from Microsoft Update Catalog if missing.
+`setup` downloads `iTunes64Setup.exe` from Apple, checks its Authenticode signature, extracts and installs `AppleMobileDeviceSupport64.msi`, and installs the signed Apple USB driver from Microsoft Update Catalog if missing.
 
-### 2. List connected devices & fetch signed IPSW
+### 2. List devices and download a signed IPSW
 
 ```powershell
 irestore.exe list
@@ -39,7 +39,7 @@ irestore.exe ipsw download
 
 ### 3. Restore, Update, or Exit Recovery
 
-Dry-run first to inspect device hardware (`ChipID`/`BoardID`) against `BuildManifest.plist`:
+Dry-run first to check hardware (`ChipID`/`BoardID`) against `BuildManifest.plist`:
 
 ```powershell
 irestore.exe erase --ipsw auto --dry-run
@@ -54,15 +54,15 @@ irestore.exe exit-recovery
 irestore.exe erase --ipsw latest --yes
 ```
 
-Restore logs are written under `%LOCALAPPDATA%\irestore\logs\`.
+Restore logs go to `%LOCALAPPDATA%\irestore\logs\`.
 
 ## Desktop GUI
 
-`irestore-gui.exe` provides the same Go core in a Wails v2 Material Design 3 desktop window using Windows' built-in Edge WebView2 runtime:
+`irestore-gui.exe` wraps the same Go core in a Wails v2 desktop window using Windows' Edge WebView2 runtime:
 
-- **Restore**: device detection, Exit Recovery, `Erase & Restore` vs `Update (Keep Data)`, local/latest IPSW selection, hardware identity match badge, explicit confirmation dialog, live progress & log viewer.
-- **IPSWs**: inspect local iTunes/`irestore` cache, verify SHA-256 + Apple signing status, download signed IPSWs with live progress.
-- **Doctor & Setup**: live prerequisite diagnostics and dry-run/guided installation.
+- Restore: device detection, Exit Recovery, Erase vs Update, local or latest signed IPSW selection, hardware identity match badge, confirmation prompt, and live log stream.
+- IPSWs: inspect local cache, verify SHA-256 and Apple signing status, and download signed IPSWs.
+- Doctor & Setup: prerequisite checks and guided installation.
 
 ## CLI Reference
 
@@ -82,8 +82,8 @@ irestore version
 
 ## Platform Status
 
-- **Windows (`amd64`)**: Full support via Apple Mobile Device Support (`MobileDevice.dll`).
-- **Linux (`v1.1` planned)**: `ipsw` commands (`list`, `signed`, `download`, `verify`) run natively today; USB device restore via `libimobiledevice`/`idevicerestore` (`internal/backend`) is stubbed cleanly pending native Linux hardware testing.
+- Windows (`amd64`): Supported via Apple Mobile Device Support (`MobileDevice.dll`).
+- Linux (`v1.1` planned): `ipsw` commands (`list`, `signed`, `download`, `verify`) work natively; USB restore via `libimobiledevice`/`idevicerestore` (`internal/backend`) isn't implemented yet.
 
 ## Building from Source
 
@@ -94,8 +94,8 @@ make test
 make build
 ```
 
-Cross-compiles cleanly from Linux/macOS or Windows (`CGO_ENABLED=0`).
+Cross-compiles from Linux, macOS, or Windows (`CGO_ENABLED=0`).
 
 ## Disclaimer
 
-Apple, iPhone, iPad, iOS, and iTunes are trademarks of Apple Inc. This project is not affiliated with or endorsed by Apple Inc.
+Apple, iPhone, iPad, iOS, and iTunes are trademarks of Apple Inc. This project isn't affiliated with or endorsed by Apple Inc.

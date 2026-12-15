@@ -123,7 +123,7 @@ export function DoctorView({ doctor, onRefreshAll }: Props) {
           <div>
             <h2 className="card-title">Official Prerequisite Installer</h2>
             <p className="card-subtitle">
-              Downloads Apple's official iTunes64Setup.exe, verifies its Apple Inc. Authenticode signature, extracts and installs ONLY AppleMobileDeviceSupport64.msi (never installs iTunes), and installs Microsoft Update Catalog's signed Apple USB driver if needed.
+              Downloads iTunes64Setup.exe from Apple, checks its Authenticode signature, extracts and installs AppleMobileDeviceSupport64.msi, and installs the Apple USB driver from Microsoft Update Catalog if missing.
             </p>
           </div>
         </div>
